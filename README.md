@@ -1,100 +1,116 @@
 # SAP-1 Architecture-Based 6-bit Computer
 
+![Simulation](https://img.shields.io/badge/Simulation-Proteus%208-green)
+![Design](https://img.shields.io/badge/Design-Digital%20Logic-blue)
+![Architecture](https://img.shields.io/badge/Architecture-SAP--1-orange)
 
-Design and implementation of a **6-bit computer based on the SAP-1 (Simple-As-Possible) architecture**, built from digital logic ICs and simulated in **Proteus**.
-Every major module was designed and tested on its own, then joined through a **common bus** and a **controller sequencer** into a working computer. The finished system **runs addition and subtraction** correctly.
+Design and implementation of a **6-bit computer based on the SAP-1 (Simple-As-Possible) architecture**, built from 74-series logic ICs and simulated in **Proteus**.
+Each block was designed and tested on its own, then joined to a **common 6-bit bus** and a **controller-sequencer**. The finished computer **runs addition and subtraction programs** correctly.
 
-📄 **Full report:** [SAP-1 Architecture-Based 6-bit Computer Design and Implementation.pdf](SAP-1%20Architecture-Based%206-bit%20Computer%20Design%20and%20Implementation.pdf)
-
----
-
-## Architecture
-
-```
-                              ┌─────────────┐
- Clock ──► Program Counter ──►│             │◄──► Accumulator (A) ──┐
-                              │             │                        ▼
- MAR ◄────────────────────────│             │◄──── ALU (A + B / A − B)
-  │                           │   COMMON    │                        ▲
-  ▼                           │     BUS     │                        │
- RAM ◄───────────────────────►│             │────► B Register ───────┘
-                              │             │
- Instruction Register ◄──────►│             │────► Output Register ──► Result
-  │                           └─────────────┘
-  ▼
- Controller / Sequencer ──► control signals to all modules (T-states)
-```
-
-All modules share one **common bus**. **Buffer ICs (74HC245)** and control signals make sure only one module drives the bus at a time and that data flows in the right direction.
+📄 **Full report:** [SAP-1_6-bit_Computer_Report.pdf](SAP-1_6-bit_Computer_Report.pdf)
+📦 **Proteus project files:** [All files of sap 2.zip](All%20files%20of%20sap%202.zip)
 
 ---
 
-## System modules
+## Complete system (Proteus)
 
-| Module | What it does | Implementation notes |
-|---|---|---|
-| **Program Counter (PC)** | Points to the next instruction | Output goes to the bus through a **74HC245** buffer (one direction only); tested with logic states before integration |
-| **Memory Address Register (MAR)** | Holds the RAM address | Bus bits wired in order to the MAR inputs; checked with manual connections |
-| **RAM** | Stores program instructions and data | **74LS89** used for read/write; a 74LS189 was tried first but did not store data correctly on the bus |
-| **Instruction Register (IR)** | Holds the current instruction | Input/output control; the lower nibble goes back to the bus when output is enabled |
-| **Controller / Sequencer** | Produces the timing and control signals | Opcodes tested manually with logic states; control signals checked in each T-state |
-| **Accumulator (A)** | Main working register | Bus connection through controlled switching; feeds the ALU |
-| **B Register** | Second ALU operand | Loaded from the bus by the **BI** control signal; feeds the ALU |
-| **Arithmetic Logic Unit (ALU)** | Adds and subtracts A and B | Output goes to the bus; replacing a 74HC365 buffer with a **74HC245** fixed incorrect outputs |
-| **Output Register** | Holds the final result | Driven by the main clock and controlled by the sequencer |
-| **Clock** | Synchronises all modules | Provides the timing for every sequential operation |
+![Complete integrated SAP-1 computer in Proteus](img%201.webp)
 
----
+The integrated schematic contains:
+- clock
+- program counter (3-bit)
+- MAR
+- address selector
+- RAM (8 × 6-bit)
+- instruction register
+- controller-sequencer (13 control outputs)
+- accumulator, ALU and B register
+- output register
 
-## Design and verification process
-
-Each module went through the same steps before it was added to the system:
-
-1. Build the module in **Proteus**.
-2. Apply inputs manually with **logic states**.
-3. Check the outputs with **logic probes**.
-4. Fix any circuit or component problems.
-5. Connect the module to the **common bus**.
-6. Connect it to the **controller sequencer**.
-7. Test it as part of the complete SAP-1 system.
-
-### Running a program
-1. Put the RAM in **programming mode** and store the instructions and data at the required addresses.
-2. Switch to **run mode** and start the **clock**.
-3. The computer fetches and executes the instructions, and the result appears in the **output register**.
-
-**Result:** the completed system ran **addition and subtraction** operations correctly.
+All blocks share one common bus.
 
 ---
 
-## Problems solved during debugging
+## Key specifications
 
-| Problem | Fix |
+| Parameter | Value |
 |---|---|
-| The 74LS189 RAM did not store data correctly when connected to the bus | Replaced it with a **74LS89** |
-| The ALU gave wrong output in some cases | Replaced the 74HC365 buffer with a **74HC245** |
+| Data bus and registers | 6 bits |
+| Instruction word | 6 bits: 3-bit opcode + 3-bit address |
+| Memory | 8 words × 6 bits |
+| Program counter | 3 bits |
+| Arithmetic | Two's complement, −32 to +31 |
+| Instruction cycle | 5 T-states (2 fetch + 3 execute) |
+| Control outputs | 12 control bits + HLT |
+
+### Instruction set
+
+| Mnemonic | Opcode | Operation |
+|---|:---:|---|
+| LDA | 000 | A ← RAM[address] |
+| ADD | 001 | A ← A + RAM[address] |
+| SUB | 010 | A ← A − RAM[address] |
+| OUT | 011 | Output register ← A |
+| HLT | 111 | Stop the clock |
 
 ---
 
-## Components and tools
+## Modules
 
-**Main ICs:** 74HC245 (bus buffer), 74LS89 (RAM), 74HC173 (registers), 74HC04 (inverters)
+| Module | Main ICs | Control | Role |
+|---|---|---|---|
+| Clock | 555, 74HC04/08/32 | HLT | Main clock; HLT stops it |
+| Program counter | 74HC107, 74HC245 | CE, CO | 3-bit counter for the next instruction address |
+| MAR | 74HC273, 74HC08 | MI | Holds the RAM address |
+| Input unit and address selector | Logic states, 74HC157 | Run/Prog, R/W | Switches load RAM in Prog mode; MAR addresses RAM in Run mode |
+| RAM | 74LS89, 74HC245 ×2 | RO | 8 × 6-bit program and data memory |
+| Instruction register | 74HC173, 74HC245 | II, IO | Opcode goes to the controller, address goes to the bus |
+| Controller-sequencer | 74HC107, 74HC08/11/32/4072/4075 | – | 5-state ring counter + decoding logic |
+| Accumulator | 74HC173, 74HC365 | AI, AO | Working register; feeds the ALU |
+| B register | 74HC173 | BI | Second ALU operand |
+| ALU | 74HC283 ×2, 74HC86, 74HC245 | SU, EO | Add or subtract (XOR + carry-in gives two's complement) |
+| Output register | 74HC173 ×2, 6 LEDs (280 Ω) | OI | Shows the result |
 
-**Other:** clock circuit, registers and control logic, common bus wiring, and logic states and probes for testing
+### Control bits in each T-state
 
-**Tools:** **Proteus** for schematic design, digital logic simulation and PCB layout of selected modules
+| T-state | LDA | ADD | SUB | OUT |
+|---|---|---|---|---|
+| T1 (fetch) | CO, MI | CO, MI | CO, MI | CO, MI |
+| T2 (fetch) | CE, RO, II | CE, RO, II | CE, RO, II | CE, RO, II |
+| T3 | IO, MI | IO, MI | IO, MI | AO, OI |
+| T4 | RO, AI | RO, BI | RO, BI | – |
+| T5 | – | EO, AI | EO, AI, SU | – |
+
+The standard six-T-state cycle was shortened to five by moving RO and II from T3 into T2.
 
 ---
 
-## Highlights
+## How it was built
 
-- Designed a complete SAP-1-based 6-bit computer at the circuit level
-- Built and tested each CPU and memory module separately
-- Implemented a common-bus architecture with controlled data flow
-- Designed the control and sequencing logic (T-state timing)
-- Debugged component-level problems in simulation
-- Designed PCB layouts for selected modules
-- Integrated all modules into a working computer that adds and subtracts
+| Phase | Work |
+|---|---|
+| A | Clock, program counter, MAR, input unit |
+| B | RAM, accumulator, B register, output register |
+| C | Instruction register, controller-sequencer, PCB layouts |
+| D | ALU, output unit, 6-bit bus wiring, PCB layouts |
+| E | Full integration, debugging, add/subtract verification |
+
+Each block was tested with **logic states** and **logic probes** before it was connected to the bus. Single-sided **PCB layouts** were designed in Proteus for the instruction register, controller-sequencer, ALU and output unit.
+
+### Problems solved
+- **RAM:** the 74LS189 did not store data correctly on the bus, so it was replaced with a **74LS89**.
+- **ALU:** it showed `111000` when the answer was `000000`. Changing its output buffer from a 74HC365 to a **74HC245** fixed it.
+- **PCB:** design-rule errors after autorouting (117 on the controller board) were cleared with guard traces and manual fixes.
+
+---
+
+## Running the simulation
+
+1. Unzip **All files of sap 2.zip** and open `Phase E/SAP FINAL PROJECT phase e debugged[388].pdsprj` in **Proteus 8**.
+2. Stop the clock and reset all modules.
+3. Set the address selector to **Prog** mode. Enter each address and 6-bit word on the input switches, then write it (R/W = 0).
+4. Switch to **Run** mode and start the clock.
+5. The output register's LEDs show the result.
 
 ---
 
@@ -102,7 +118,9 @@ Each module went through the same steps before it was added to the system:
 
 | File | Description |
 |---|---|
-| `SAP-1 Architecture-Based 6-bit Computer Design and Implementation.pdf` | Full project report: module designs, schematics, testing and results |
+| `SAP-1_6-bit_Computer_Report.pdf` | Full project report |
+| `img 1.webp` | Screenshot of the complete integrated schematic |
+| `All files of sap 2.zip` | Proteus projects for phases A–E, phase reports and project backups |
 
 ---
 
